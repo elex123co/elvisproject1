@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLGA Degradation Predictor - Final Year Project Prototype</title>
+<meta name="claude:search" content="A prototype dashboard for a machine-learning model that predicts percentage mass loss of PLGA polymer over time. It compares four models, plots predicted degradation curves with an error band for chosen lactide:glycolide ratio and molecular weight, and lets the user type in measured mass loss to compare against the prediction. Uses a clearly labelled synthetic dataset.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14202b;--mut:#5d6b78;--line:#dde2e8;--acc:#1f5f8b;--acc2:#c2570c;--band:rgba(31,95,139,.15)}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--card:#18212a;--ink:#e8edf2;--mut:#9aa8b5;--line:#2a3643;--acc:#5aa9dc;--acc2:#f08a44;--band:rgba(90,169,220,.18)}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:21px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 12px}
+.warn{background:#fff4e0;color:#6b3d00;border:1px solid #f0c987;padding:10px 12px;border-radius:8px;margin:10px 0 14px;font-size:13.5px}
+@media(prefers-color-scheme:dark){.warn{background:#3a2c14;color:#f3d9a8;border-color:#6b5226}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px}.stat b{display:block;font-size:20px}.stat span{color:var(--mut);font-size:12.5px}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}.bar .n{width:140px;flex:none}.bar .t{flex:1;background:var(--line);height:14px;border-radius:7px;overflow:hidden}.bar .f{height:100%;background:var(--acc)}.bar .f.best{background:var(--acc2)}.bar .v{width:130px;flex:none;text-align:right;color:var(--mut);font-size:12.5px}
+label{font-size:12.5px;color:var(--mut);display:block;margin-bottom:3px}select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer}button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.res{margin-top:10px;font-size:14px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Predictive Model for PLGA Degradation in Bone Tissue Engineering</h1>
+<p class="sub">Final year project prototype: model comparison, prediction and experimental validation tool.</p>
+<div class="warn" id="warn"><b>Synthetic data notice.</b> All model results on this page come from a simulated dataset generated from a simplified hydrolysis kinetic model with noise. They demonstrate the pipeline only and are not findings about real PLGA. Replace the dataset with curated literature data (for example the Wang et al. dataset) before reporting results.</div>
+
+<div class="card"><h2>Pipeline status</h2>
+<div class="grid" id="stats"></div></div>
+
+<div class="card"><h2>Model comparison (leave-one-study-out cross-validation)</h2>
+<div id="bars"></div>
+<p class="sub" style="margin-top:8px;font-size:13px">Each study is held out in turn and predicted by a model trained on the rest, which tests generalisation to unseen papers. Bars show R<sup>2</sup>. The best model is highlighted.</p></div>
+
+<div class="card"><h2>Predict degradation</h2>
+<div class="ctl">
+<div><label>Lactide : glycolide</label><select id="la"></select></div>
+<div><label>Molecular weight (kDa)</label><select id="mw"></select></div>
+<div><label>Fixed inputs</label><input id="fixed" disabled></div>
+</div>
+<svg id="chart" viewBox="0 0 640 330" role="img" aria-label="Predicted mass loss over time"></svg>
+<div class="leg"><span><i style="background:var(--acc)"></i>Model prediction</span><span><i style="background:var(--band)"></i>Plus/minus cross-validated RMSE</span><span><i style="background:var(--acc2)"></i>Your experimental data</span></div></div>
+
+<div class="card"><h2>Experimental validation (commercial 50:50 PLGA films)</h2>
+<p class="sub" style="font-size:13px">Select 50:50 above, then enter the mean measured mass loss (%) at each week. Leave blank if not measured. Entries stay in this page only.</p>
+<div class="tw"><table id="exp"></table></div>
+<div class="row"><button id="calc">Compare with prediction</button><button class="sec" id="clr">Clear</button></div>
+<div class="res" id="res"></div></div>
+
+<div class="card"><h2>Dataset preview <span class="pill">SYNTHETIC</span></h2>
+<div class="tw"><table id="prev"></table></div>
+<div class="row"><button class="sec" id="cp">Copy full CSV to clipboard</button><span id="cpm" class="sub" style="align-self:center;margin:0"></span></div></div>
+</div>
+<script>
+const D=__DATA__;const CSV=`__CSV__`;
+const $=id=>document.getElementById(id);
+$("stats").innerHTML=[[D.n_rows,"records"],[D.n_studies,"simulated studies"],["8","input features"],[D.best,"best model"],[D.results[D.best].r2.toFixed(2),"best R² (LOSO)"],["±"+D.band+"%","error band (RMSE)"]].map(a=>`<div class="stat"><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+const names=Object.keys(D.results),maxr=Math.max(...names.map(n=>D.results[n].r2));
+$("bars").innerHTML=names.map(n=>{const r=D.results[n];return `<div class="bar"><div class="n">${n}</div><div class="t"><div class="f ${n===D.best?"best":""}" style="width:${Math.max(2,r.r2*100)}%"></div></div><div class="v">R² ${r.r2.toFixed(2)} / RMSE ${r.rmse.toFixed(1)}</div></div>`}).join("");
+const las=[...new Set(Object.keys(D.grid).map(k=>k.split("_")[0]))],mws=[...new Set(Object.keys(D.grid).map(k=>k.split("_")[1]))];
+$("la").innerHTML=las.map(v=>`<option value="${v}">${v}:${100-v}</option>`).join("");
+$("mw").innerHTML=mws.map(v=>`<option value="${v}" ${v==40?"selected":""}>${v}</option>`).join("");
+if(D.origin!=="SYNTHETIC")$("warn").style.display="none";$("fixed").value=D.fixed||"";
+const W=D.weeks;let exp={};
+function draw(){
+ const k=$("la").value+"_"+$("mw").value,p=D.grid[k],b=D.band;
+ const L=48,R=14,T=12,B=40,w=640,h=330,pw=w-L-R,ph=h-T-B;
+ const X=t=>L+pw*t/12,Y=v=>T+ph*(1-v/100);
+ let s="";
+ for(let v=0;v<=100;v+=20)s+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
+ for(let t=0;t<=12;t+=2)s+=`<text x="${X(t)}" y="${h-22}" text-anchor="middle" font-size="11" fill="var(--mut)">${t}</text>`;
+ s+=`<text x="${L+pw/2}" y="${h-4}" text-anchor="middle" font-size="12" fill="var(--mut)">Time (weeks)</text><text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--mut)">Mass loss (%)</text>`;
+ const up=W.map((t,i)=>[X(t),Y(Math.min(100,p[i]+b))]),lo=W.map((t,i)=>[X(t),Y(Math.max(0,p[i]-b))]).reverse();
+ s+=`<polygon points="${up.concat(lo).map(a=>a.join(",")).join(" ")}" fill="var(--band)"/>`;
+ s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${W.map((t,i)=>X(t)+","+Y(p[i])).join(" ")}"/>`;
+ Object.entries(exp).forEach(([t,v])=>{s+=`<circle cx="${X(+t)}" cy="${Y(v)}" r="5" fill="var(--acc2)"/>`});
+ $("chart").innerHTML=s;
+}
+$("la").onchange=$("mw").onchange=draw;
+$("exp").innerHTML="<tr><th>Week</th>"+[0,1,2,3,4,5,6,7,8].map(t=>`<th>${t}</th>`).join("")+"</tr><tr><td>Mass loss (%)</td>"+[0,1,2,3,4,5,6,7,8].map(t=>`<td><input type="number" step="0.1" min="0" max="100" data-t="${t}" style="width:62px;padding:5px"></td>`).join("")+"</tr><tr><td>Predicted (%)</td>"+[0,1,2,3,4,5,6,7,8].map(t=>`<td id="p${t}">-</td>`).join("")+"</tr>";
+function readExp(){exp={};document.querySelectorAll("#exp input").forEach(i=>{if(i.value!=="")exp[i.dataset.t]=+i.value})}
+$("calc").onclick=()=>{readExp();const p=D.grid[$("la").value+"_"+$("mw").value],b=D.band;
+ for(let t=0;t<=8;t++)$("p"+t).textContent=p[t].toFixed(1);
+ const ts=Object.keys(exp);draw();
+ if(!ts.length){$("res").textContent="Enter at least one measured value.";return}
+ let se=0,ae=0,inb=0;ts.forEach(t=>{const e=exp[t]-p[t];se+=e*e;ae+=Math.abs(e);if(Math.abs(e)<=b)inb++});
+ const n=ts.length;
+ $("res").innerHTML=`<b>${n}</b> timepoints compared. RMSE <b>${Math.sqrt(se/n).toFixed(2)}</b> %, MAE <b>${(ae/n).toFixed(2)}</b> %, <b>${inb}/${n}</b> points inside the prediction band. Use the same prediction inputs as your actual material (Mw, end group, film geometry) before reporting this.`};
+$("clr").onclick=()=>{document.querySelectorAll("#exp input").forEach(i=>i.value="");exp={};$("res").textContent="";draw()};
+const rows=CSV.trim().split("\n").slice(0,13).map(r=>r.split(","));
+$("prev").innerHTML="<tr>"+rows[0].map(c=>`<th>${c}</th>`).join("")+"</tr>"+rows.slice(1).map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(CSV);$("cpm").textContent="Copied."}catch(e){$("cpm").textContent="Copy blocked here; use the CSV file sent in chat."}};
+draw();
+</script></body></html>
