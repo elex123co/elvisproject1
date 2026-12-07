@@ -28,14 +28,17 @@ res = pd.DataFrame({
     "end_group_ester": (df["AcidTermination"].str.upper() == "NO").astype(int),
     "time_days": df["Time"],
     "time_weeks": (df["Time"] / 7).round(3),
+    "mass_loss_g": df["MassLoss"],
     "mass_loss_pct_raw": (df["MassLoss"] / INITIAL_G * 100).round(2),
     "ph_measured": df["pH"],
     "temp_c": 37.0,
     "medium": "PBS pH 7.4",
-    "source": "Robles-Bykbaev et al. 2018 PLoS ONE e0204004, S1 Dataset (CC BY 4.0)",
+    "source": "Robles-Bykbaev et al. 2018 PLoS ONE 13(10) e0204004 S1 Dataset (CC BY 4.0)",
+    "source_doi": "10.1371/journal.pone.0204004",
     "data_origin": "LITERATURE",
 })
 res["mass_loss_pct"] = res["mass_loss_pct_raw"].clip(0, 100)
+res["end_group"] = res["end_group_ester"].map({1: "ester-capped", 0: "acid-terminated"})
 res = res.sort_values(["formulation", "replicate", "time_days"])
 res.to_csv(out, index=False)
 print(f"Read {n0} rows, kept {len(res)} with a mass-loss value. Wrote {out}")

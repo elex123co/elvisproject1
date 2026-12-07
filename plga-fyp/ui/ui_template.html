@@ -3,105 +3,247 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PLGA Degradation Predictor - Final Year Project Prototype</title>
-<meta name="claude:search" content="A prototype dashboard for a machine-learning model that predicts percentage mass loss of PLGA polymer over time. It compares four models, plots predicted degradation curves with an error band for chosen lactide:glycolide ratio and molecular weight, and lets the user type in measured mass loss to compare against the prediction. Uses a clearly labelled synthetic dataset.">
+<title>PLGA Degradation Predictor</title>
+<meta name="claude:search" content="Interactive tool that predicts how fast PLGA biodegradable polymer loses mass in warm buffer, from lactide ratio, molecular weight and end group. Shows a predicted curve with an error band, real literature measurements, a form to compare lab results, model scores and the dataset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#14202b;--mut:#5d6b78;--line:#dde2e8;--acc:#1f5f8b;--acc2:#c2570c;--band:rgba(31,95,139,.15)}
-@media(prefers-color-scheme:dark){:root{--bg:#10161c;--card:#18212a;--ink:#e8edf2;--mut:#9aa8b5;--line:#2a3643;--acc:#5aa9dc;--acc2:#f08a44;--band:rgba(90,169,220,.18)}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-.wrap{max-width:980px;margin:0 auto;padding:16px}
-h1{font-size:21px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
-.sub{color:var(--mut);margin:0 0 12px}
-.warn{background:#fff4e0;color:#6b3d00;border:1px solid #f0c987;padding:10px 12px;border-radius:8px;margin:10px 0 14px;font-size:13.5px}
-@media(prefers-color-scheme:dark){.warn{background:#3a2c14;color:#f3d9a8;border-color:#6b5226}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{border:1px solid var(--line);border-radius:8px;padding:10px}.stat b{display:block;font-size:20px}.stat span{color:var(--mut);font-size:12.5px}
-.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}.bar .n{width:140px;flex:none}.bar .t{flex:1;background:var(--line);height:14px;border-radius:7px;overflow:hidden}.bar .f{height:100%;background:var(--acc)}.bar .f.best{background:var(--acc2)}.bar .v{width:130px;flex:none;text-align:right;color:var(--mut);font-size:12.5px}
-label{font-size:12.5px;color:var(--mut);display:block;margin-bottom:3px}select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
-.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
-svg{width:100%;height:auto;display:block}
-.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
-.tw{overflow-x:auto}
-button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer}button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.res{margin-top:10px;font-size:14px}
-.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--paper:#e9eef1;--card:#fff;--ink:#0f2130;--mut:#546576;--line:#d0dae1;--curve:#2c38d1;--band:rgba(44,56,209,.13);--lab:#d97200;--lit:#14816f;--soft:#f3f6f8;--r:10px}
+@media(prefers-color-scheme:dark){:root{--paper:#0d1823;--card:#14222f;--ink:#e6eef4;--mut:#93a5b4;--line:#27394a;--curve:#8f9bff;--band:rgba(143,155,255,.16);--lab:#ffa43a;--lit:#4fd1b9;--soft:#192a38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Source Sans 3",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.top h1{font-size:30px;line-height:1.1;font-weight:700}
+.top p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+.facts{display:flex;gap:8px;flex-wrap:wrap}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--mut)}
+.fact b{color:var(--ink);font-weight:600}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.controls{position:sticky;top:12px}
+@media(max-width:860px){.controls{position:static;order:2}.layout>main{order:1}}
+.controls h2{font-size:18px;margin-bottom:12px}
+.field{margin-bottom:16px}
+.field label,.lab{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:6px}
+.field label b{color:var(--ink);font-size:16px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--curve)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--soft);color:var(--ink);padding:8px 6px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--curve);color:#fff}
+@media(prefers-color-scheme:dark){.seg button[aria-pressed=true]{color:#0d1823}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lab);outline-offset:2px}
+.state{border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.4}
+.state.ok{background:rgba(20,129,111,.12);border:1px solid rgba(20,129,111,.4)}
+.state.warn{background:rgba(217,114,0,.12);border:1px solid rgba(217,114,0,.45)}
+.reads{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:520px){.reads{grid-template-columns:repeat(3,1fr);gap:6px}.read{padding:8px 9px}.read span{font-size:12.5px;line-height:1.25}.read b{font-size:22px}.read small{font-size:12px}}
+.read{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.read span{display:block;font-size:14px;color:var(--mut)}
+.read b{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;line-height:1.15;font-weight:700}
+.read small{font-size:15px;color:var(--mut);font-family:"Source Sans 3",sans-serif;font-weight:400}
+.chartbox{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 10px 8px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);border-radius:8px;padding:6px 10px;font-size:13.5px;line-height:1.35;white-space:nowrap;display:none;z-index:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);padding:6px 6px 2px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.tabs{display:flex;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--curve)}
+.pane{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding:16px}
+.pane[hidden]{display:none}
+.pane h3{font-size:19px;margin-bottom:6px}
+.pane p{margin:0 0 10px;max-width:75ch}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+input[type=number],select{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{width:90px}
+.vgrid{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:20px}
+@media(max-width:760px){.vgrid{grid-template-columns:1fr}}
+.vres{background:var(--soft);border-radius:var(--r);padding:14px;align-self:start}
+.vres .big{font-family:"Bricolage Grotesque",sans-serif;font-size:34px;font-weight:700;line-height:1.1}
+.vres .row{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0}
+.vres .row span{display:block;font-size:14px;color:var(--mut)}
+.btn{font:inherit;font-weight:600;background:var(--curve);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+@media(prefers-color-scheme:dark){.btn{color:#0d1823}}
+.btn.sec{background:transparent;color:var(--curve);border:1px solid var(--curve)}
+.mrow{display:grid;grid-template-columns:150px 1fr;gap:10px 14px;align-items:center;margin:0 0 12px}
+@media(max-width:560px){.mrow{grid-template-columns:1fr}}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;font-size:14px;color:var(--mut)}
+.track{position:relative;height:12px;background:var(--soft);border-radius:6px;border:1px solid var(--line)}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--curve)}
+.fill.rep{background:var(--lit)}
+.fill.best{outline:2px solid var(--lab)}
+.scroll{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.src{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 10px}
+.src b{display:block}
+a{color:var(--curve)}
+.note{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body><div class="wrap">
-<h1>Predictive Model for PLGA Degradation in Bone Tissue Engineering</h1>
-<p class="sub">Final year project prototype: model comparison, prediction and experimental validation tool.</p>
-<div class="warn" id="warn"><b>Synthetic data notice.</b> All model results on this page come from a simulated dataset generated from a simplified hydrolysis kinetic model with noise. They demonstrate the pipeline only and are not findings about real PLGA. Replace the dataset with curated literature data (for example the Wang et al. dataset) before reporting results.</div>
 
-<div class="card"><h2>Pipeline status</h2>
-<div class="grid" id="stats"></div></div>
+<header class="top">
+ <div>
+  <h1>PLGA degradation predictor</h1>
+  <p>Predicts the percentage of polymer mass lost over 12 weeks in warm buffer, from lactide ratio, molecular weight and end group. Built for scaffold materials in bone tissue engineering.</p>
+ </div>
+ <div class="facts" id="facts"></div>
+</header>
 
-<div class="card"><h2>Model comparison (leave-one-study-out cross-validation)</h2>
-<div id="bars"></div>
-<p class="sub" style="margin-top:8px;font-size:13px">Primary score: each formulation is held out in turn and predicted from the others (R<sup>2</sup>, RMSE). Where shown, "rep. R<sup>2</sup>" holds out one replicate of a formulation instead, which is easier. Best model highlighted.</p></div>
+<div class="layout">
+ <aside class="panel controls">
+  <h2>Choose a polymer</h2>
+  <div class="field"><label for="la">Lactide : glycolide <b id="laV"></b></label><input type="range" id="la" min="0" max="10" step="1"></div>
+  <div class="field"><label for="mw">Molecular weight <b id="mwV"></b></label><input type="range" id="mw" min="0" step="1"></div>
+  <div class="field"><div class="lab">End group</div><div class="seg" id="endSeg"></div></div>
+  <div class="field"><div class="lab">Error band</div><div class="seg" id="bandSeg"></div><p class="note" id="bandNote" style="margin:6px 0 0"></p></div>
+  <div class="state" id="state"></div>
+ </aside>
 
-<div class="card"><h2>Predict degradation</h2>
-<div class="ctl">
-<div><label>Lactide : glycolide</label><select id="la"></select></div>
-<div><label>Molecular weight (kDa)</label><select id="mw"></select></div>
-<div><label>Error band</label><select id="bandsel"><option value="u">Unseen formulation (wide)</option><option value="r">Same formulation (narrow)</option></select></div>
-<div><label>Fixed inputs</label><input id="fixed" disabled></div>
+ <main>
+  <div class="reads" id="reads"></div>
+  <div class="chartbox" id="chartbox">
+   <svg id="chart" viewBox="0 0 760 400" role="img" aria-label="Predicted mass loss against time"></svg>
+   <div class="tip" id="tip"></div>
+   <div class="legend" id="legend"></div>
+  </div>
+ </main>
 </div>
-<svg id="chart" viewBox="0 0 640 330" role="img" aria-label="Predicted mass loss over time"></svg>
-<div class="leg"><span><i style="background:var(--acc)"></i>Model prediction</span><span><i style="background:var(--band)"></i>Plus/minus cross-validated RMSE</span><span><i style="background:var(--acc2)"></i>Your experimental data</span></div></div>
 
-<div class="card"><h2>Experimental validation (commercial 50:50 PLGA films)</h2>
-<p class="sub" style="font-size:13px">Select 50:50 above, then enter the mean measured mass loss (%) at each week. Leave blank if not measured. Entries stay in this page only. Predictions use the selected LA:GA and Mw with ester end group.</p>
-<div class="tw"><table id="exp"></table></div>
-<div class="row"><button id="calc">Compare with prediction</button><button class="sec" id="clr">Clear</button></div>
-<div class="res" id="res"></div></div>
+<div class="tabs" role="tablist" id="tabs">
+ <button role="tab" aria-selected="true" data-p="pv">Compare with my lab data</button>
+ <button role="tab" aria-selected="false" data-p="pm">Model scores</button>
+ <button role="tab" aria-selected="false" data-p="pd">Data and sources</button>
+</div>
 
-<div class="card"><h2>Dataset preview <span class="pill">SYNTHETIC</span></h2>
-<div class="tw"><table id="prev"></table></div>
-<div class="row"><button class="sec" id="cp">Copy full CSV to clipboard</button><span id="cpm" class="sub" style="align-self:center;margin:0"></span></div></div>
+<section class="pane" id="pv">
+ <h3>Compare with my lab data</h3>
+ <p>Pick the polymer above to match your material, then enter the mean mass loss you measured each week. Points appear on the chart and the match is scored below.</p>
+ <div class="vgrid">
+  <div class="scroll" style="max-height:340px"><table id="vtab"></table></div>
+  <div class="vres" id="vres"></div>
+ </div>
+</section>
+
+<section class="pane" id="pm" hidden>
+ <h3>Model scores</h3>
+ <p>Four models were trained on the same data. The first score holds out a whole polymer grade and predicts it from the others, which is a fair test of a new formulation. The second holds out one replicate of a grade, which is easier. Higher R-squared is better; 1 is perfect and below 0 is worse than guessing the average.</p>
+ <div id="models"></div>
+</section>
+
+<section class="pane" id="pd" hidden>
+ <h3>Data and sources</h3>
+ <div class="src"><b>Robles-Bykbaev, Tarrio-Saavedra, Quintana-Pita, Diaz-Prado, Garcia Saban, Naya. 2018. PLoS ONE 13(10): e0204004.</b>
+  S1 Dataset, open access (CC BY 4.0). Seven Purac PLGA grades, two replicates each, in PBS at pH 7.4 and 37 C. <a href="https://doi.org/10.1371/journal.pone.0204004" target="_blank" rel="noopener">doi.org/10.1371/journal.pone.0204004</a></div>
+ <p class="note">Wang et al. 2026 (Materials Genome Engineering Advances) was not used: it publishes no dataset, and its journal page carries a change-history note indicating retraction.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">
+  <label for="gsel" class="note">Show grade</label><select id="gsel"></select>
+  <button class="btn" id="dl">Download CSV</button><button class="btn sec" id="cp">Copy CSV</button><span class="note" id="dlm"></span>
+ </div>
+ <div class="scroll"><table id="dtab"></table></div>
+</section>
+
 </div>
 <script>
-const D=__DATA__;const CSV=`__CSV__`;
+const D=__DATA__;const CSV=__CSV__;
 const $=id=>document.getElementById(id);
-$("stats").innerHTML=[[D.n_rows,"records"],[D.n_studies,"simulated studies"],["8","input features"],[D.best,"best model"],[D.results[D.best].r2.toFixed(2),"best R² (LOSO)"],["±"+D.band+"%","error band (RMSE)"]].map(a=>`<div class="stat"><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
-const names=Object.keys(D.results),maxr=Math.max(...names.map(n=>D.results[n].r2));
-$("bars").innerHTML=names.map(n=>{const r=D.results[n];return `<div class="bar"><div class="n">${n}</div><div class="t"><div class="f ${n===D.best?"best":""}" style="width:${Math.max(2,r.r2*100)}%"></div></div><div class="v">R² ${r.r2.toFixed(2)} / RMSE ${r.rmse.toFixed(1)}${r.r2_rep!==undefined?" | rep. R\u00b2 "+r.r2_rep.toFixed(2):""}</div></div>`}).join("");
-const las=[...new Set(Object.keys(D.grid).map(k=>k.split("_")[0]))],mws=[...new Set(Object.keys(D.grid).map(k=>k.split("_")[1]))];
-$("la").innerHTML=las.map(v=>`<option value="${v}">${v}:${100-v}</option>`).join("");
-$("mw").innerHTML=mws.map(v=>`<option value="${v}" ${v==40?"selected":""}>${v}</option>`).join("");
-if(D.origin!=="SYNTHETIC")$("warn").style.display="none";$("fixed").value=D.fixed||"";
-const bandVal=()=>$("bandsel").value==="r"?(D.band_rep||D.band):D.band;
-const W=D.weeks;let exp={};
+const el=(t,a,h)=>{const e=document.createElement(t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(h!==undefined)e.innerHTML=h;return e};
+const S={la:50,mwi:D.mws.indexOf(44),e:1,band:"u",lab:{}};
+const mwV=()=>D.mws[S.mwi],keyOf=()=>S.la+"_"+mwV()+"_"+S.e,pred=()=>D.grid[keyOf()],bandV=()=>S.band==="u"?D.band:D.band_rep;
+const fmt=(v,d=0)=>Number(v).toFixed(d);
+
+// header facts
+$("facts").innerHTML=[["Records",D.n_rows],["PLGA grades",D.observed.length],["Best model",D.best]].map(a=>`<span class="fact">${a[0]} <b>${a[1]}</b></span>`).join("");
+
+// controls
+$("la").max=D.las.length-1;$("la").value=D.las.indexOf(S.la);
+$("mw").max=D.mws.length-1;$("mw").value=S.mwi;
+function seg(id,opts,get,set){const h=$(id);h.innerHTML="";opts.forEach(o=>{const b=el("button",{type:"button","aria-pressed":get()===o[0]},o[1]);b.onclick=()=>{set(o[0]);[...h.children].forEach((c,i)=>c.setAttribute("aria-pressed",opts[i][0]===get()));update()};h.appendChild(b)})}
+seg("endSeg",[[1,"Ester-capped"],[0,"Acid-terminated"]],()=>S.e,v=>S.e=v);
+seg("bandSeg",[["u","New grade"],["k","Known grade"]],()=>S.band,v=>S.band=v);
+$("la").oninput=()=>{S.la=D.las[+$("la").value];update()};
+$("mw").oninput=()=>{S.mwi=+$("mw").value;update()};
+
+// chart
+let W=760,PW=0;const H=400,L=56,R=16,T=14,B=46,PH=H-T-B;
+const X=t=>L+PW*t/12,Y=v=>T+PH*(1-v/100);
+function obsMatch(){return D.observed.find(o=>o.la===S.la&&o.mw===mwV()&&o.e===S.e)}
+function nearObs(){return D.observed.filter(o=>o.la===S.la&&o.e===S.e)}
 function draw(){
- const k=$("la").value+"_"+$("mw").value,p=D.grid[k],b=bandVal();
- const L=48,R=14,T=12,B=40,w=640,h=330,pw=w-L-R,ph=h-T-B;
- const X=t=>L+pw*t/12,Y=v=>T+ph*(1-v/100);
- let s="";
- for(let v=0;v<=100;v+=20)s+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
- for(let t=0;t<=12;t+=2)s+=`<text x="${X(t)}" y="${h-22}" text-anchor="middle" font-size="11" fill="var(--mut)">${t}</text>`;
- s+=`<text x="${L+pw/2}" y="${h-4}" text-anchor="middle" font-size="12" fill="var(--mut)">Time (weeks)</text><text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--mut)">Mass loss (%)</text>`;
- const up=W.map((t,i)=>[X(t),Y(Math.min(100,p[i]+b))]),lo=W.map((t,i)=>[X(t),Y(Math.max(0,p[i]-b))]).reverse();
- s+=`<polygon points="${up.concat(lo).map(a=>a.join(",")).join(" ")}" fill="var(--band)"/>`;
- s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${W.map((t,i)=>X(t)+","+Y(p[i])).join(" ")}"/>`;
- Object.entries(exp).forEach(([t,v])=>{s+=`<circle cx="${X(+t)}" cy="${Y(v)}" r="5" fill="var(--acc2)"/>`});
+ W=innerWidth<600?400:760;PW=W-L-R;$("chart").setAttribute("viewBox","0 0 "+W+" "+H);
+ const p=pred(),b=bandV(),o=obsMatch();let s="";
+ for(let v=0;v<=100;v+=20)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-10}" y="${Y(v)+5}" text-anchor="end" font-size="14" fill="var(--mut)">${v}</text>`;
+ for(let t=0;t<=12;t+=2)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${T+PH}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(t)}" y="${H-24}" text-anchor="middle" font-size="14" fill="var(--mut)">${t}</text>`;
+ s+=`<text x="${L+PW/2}" y="${H-4}" text-anchor="middle" font-size="14" fill="var(--mut)">Time in buffer (weeks)</text><text transform="translate(14 ${T+PH/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="var(--mut)">Mass lost (% of start)</text>`;
+ const up=D.weeks.map((t,i)=>X(t)+","+Y(Math.min(100,p[i]+b))),lo=D.weeks.map((t,i)=>X(t)+","+Y(Math.max(0,p[i]-b))).reverse();
+ s+=`<polygon points="${up.concat(lo).join(" ")}" fill="var(--band)"/>`;
+ s+=`<polyline fill="none" stroke="var(--curve)" stroke-width="3" stroke-linejoin="round" points="${D.weeks.map((t,i)=>X(t)+","+Y(p[i])).join(" ")}"/>`;
+ if(o)o.pts.forEach(q=>{s+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4.5" fill="var(--lit)" fill-opacity="${q[2]===1?.9:.45}" stroke="var(--card)"/>`});
+ Object.entries(S.lab).forEach(([t,v])=>{const x=X(+t),y=Y(v);s+=`<path d="M${x} ${y-8}L${x+8} ${y}L${x} ${y+8}L${x-8} ${y}Z" fill="var(--lab)" stroke="var(--card)" stroke-width="1.5"/>`});
+ s+=`<g id="xh" style="display:none"><line id="xhl" y1="${T}" y2="${T+PH}" stroke="var(--ink)" stroke-opacity=".5"/><circle id="xhc" r="5" fill="var(--curve)" stroke="var(--card)" stroke-width="2"/></g><rect id="hit" x="${L}" y="${T}" width="${PW}" height="${PH}" fill="transparent"/>`;
  $("chart").innerHTML=s;
+ const hit=$("hit"),tip=$("tip"),box=$("chartbox");
+ const move=ev=>{const r=$("chart").getBoundingClientRect(),sc=W/r.width,px=(ev.clientX-r.left)*sc;let i=Math.round(((px-L)/PW)*12*2);i=Math.max(0,Math.min(24,i));const t=D.weeks[i];
+  $("xh").style.display="";$("xhl").setAttribute("x1",X(t));$("xhl").setAttribute("x2",X(t));$("xhc").setAttribute("cx",X(t));$("xhc").setAttribute("cy",Y(p[i]));
+  let h=`<b>Week ${t}</b><br>Predicted ${fmt(p[i],1)}%<br>Band ${fmt(Math.max(0,p[i]-b))} to ${fmt(Math.min(100,p[i]+b))}%`;
+  if(S.lab[t]!==undefined)h+=`<br>Measured ${fmt(S.lab[t],1)}%`;
+  tip.innerHTML=h;tip.style.display="block";const br=box.getBoundingClientRect();let lx=ev.clientX-br.left+14;if(lx>br.width-170)lx=ev.clientX-br.left-170;tip.style.left=lx+"px";tip.style.top=(ev.clientY-br.top-10)+"px"};
+ hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);
+ hit.addEventListener("pointerleave",()=>{$("xh").style.display="none";tip.style.display="none"});
+ $("legend").innerHTML=`<span><i style="background:var(--curve)"></i>Model prediction</span><span><i style="background:var(--band);border:1px solid var(--curve)"></i>Error band (${S.band==="u"?"new grade":"known grade"}, plus or minus ${fmt(b)} points)</span>`+(o?`<span><i style="background:var(--lit);border-radius:50%"></i>Literature measurements (${o.f})</span>`:"")+(Object.keys(S.lab).length?`<span><i style="background:var(--lab);transform:rotate(45deg)"></i>Your lab data</span>`:"");
 }
-$("la").onchange=$("mw").onchange=$("bandsel").onchange=draw;
-$("exp").innerHTML="<tr><th>Week</th>"+[0,1,2,3,4,5,6,7,8].map(t=>`<th>${t}</th>`).join("")+"</tr><tr><td>Mass loss (%)</td>"+[0,1,2,3,4,5,6,7,8].map(t=>`<td><input type="number" step="0.1" min="0" max="100" data-t="${t}" style="width:62px;padding:5px"></td>`).join("")+"</tr><tr><td>Predicted (%)</td>"+[0,1,2,3,4,5,6,7,8].map(t=>`<td id="p${t}">-</td>`).join("")+"</tr>";
-function readExp(){exp={};document.querySelectorAll("#exp input").forEach(i=>{if(i.value!=="")exp[i.dataset.t]=+i.value})}
-$("calc").onclick=()=>{readExp();const p=D.grid[$("la").value+"_"+$("mw").value],b=bandVal();
- for(let t=0;t<=8;t++)$("p"+t).textContent=p[t].toFixed(1);
- const ts=Object.keys(exp);draw();
- if(!ts.length){$("res").textContent="Enter at least one measured value.";return}
- let se=0,ae=0,inb=0;ts.forEach(t=>{const e=exp[t]-p[t];se+=e*e;ae+=Math.abs(e);if(Math.abs(e)<=b)inb++});
- const n=ts.length;
- $("res").innerHTML=`<b>${n}</b> timepoints compared. RMSE <b>${Math.sqrt(se/n).toFixed(2)}</b> %, MAE <b>${(ae/n).toFixed(2)}</b> %, <b>${inb}/${n}</b> points inside the prediction band. Use the same prediction inputs as your actual material (Mw, end group, film geometry) before reporting this.`};
-$("clr").onclick=()=>{document.querySelectorAll("#exp input").forEach(i=>i.value="");exp={};$("res").textContent="";draw()};
-const rows=CSV.trim().split("\n").slice(0,13).map(r=>r.split(","));
-$("prev").innerHTML="<tr>"+rows[0].map(c=>`<th>${c}</th>`).join("")+"</tr>"+rows.slice(1).map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
-$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(CSV);$("cpm").textContent="Copied."}catch(e){$("cpm").textContent="Copy blocked here; use the CSV file sent in chat."}};
-draw();
+
+function update(){
+ $("laV").textContent=S.la+":"+(100-S.la);$("mwV").textContent=mwV()+" kg/mol";
+ $("bandNote").textContent=S.band==="u"?"Typical error when predicting a grade the model has not seen.":"Typical error for a grade that is in the dataset.";
+ const o=obsMatch(),near=nearObs(),st=$("state");
+ if(o){st.className="state ok";st.innerHTML=`<b>In the dataset.</b> ${o.f} was measured in the source study. Teal points show those measurements.`}
+ else if(mwV()<17||mwV()>153){st.className="state warn";st.innerHTML=`<b>Outside the data range.</b> The dataset covers 17 to 153 kg/mol. Treat this curve as a guess.`}
+ else{st.className="state warn";st.innerHTML=`<b>Not in the dataset.</b> ${near.length?"Grades with this lactide share and end group are measured at "+near.map(x=>x.mw).join(", ")+" kg/mol.":"No grade with this lactide share and end group was measured."} The curve is an interpolation.`}
+ const p=pred();let t50=null;for(let i=1;i<p.length;i++)if(p[i]>=50&&p[i-1]<50){t50=D.weeks[i-1]+(50-p[i-1])/(p[i]-p[i-1])*0.5;break}
+ $("reads").innerHTML=`<div class="read"><span>Half the mass is gone by</span><b>${t50===null?(p[24]>=50?"week 0":"after 12"):fmt(t50,1)} <small>weeks</small></b></div><div class="read"><span>Mass lost at week 4</span><b>${fmt(p[8])}<small>%</small></b></div><div class="read"><span>Mass lost at week 8</span><b>${fmt(p[16])}<small>%</small></b></div>`;
+ draw();validate();
+}
+
+// validate
+const vt=$("vtab");vt.innerHTML=`<tr><th>Week</th><th class="n">Measured (%)</th><th class="n">Predicted (%)</th></tr>`+[1,2,3,4,5,6,7,8,9,10,11,12].map(w=>`<tr><td>${w}</td><td class="n"><input type="number" min="0" max="100" step="0.1" data-w="${w}" aria-label="Measured mass loss at week ${w}"></td><td class="n" id="vp${w}">-</td></tr>`).join("");
+vt.querySelectorAll("input").forEach(i=>i.oninput=()=>{const w=i.dataset.w;if(i.value==="")delete S.lab[w];else S.lab[w]=Math.max(0,Math.min(100,+i.value));update()});
+function validate(){
+ const p=pred(),b=bandV();for(let w=1;w<=12;w++)$("vp"+w).textContent=fmt(p[w*2],1);
+ const ks=Object.keys(S.lab);const r=$("vres");
+ if(!ks.length){r.innerHTML=`<b>No measurements yet.</b><p class="note" style="margin:6px 0 0">Enter the mean mass loss for any week to score the prediction.</p>`;return}
+ let se=0,ae=0,inb=0;ks.forEach(w=>{const e=S.lab[w]-p[w*2];se+=e*e;ae+=Math.abs(e);if(Math.abs(e)<=b)inb++});const n=ks.length,rm=Math.sqrt(se/n);
+ const verdict=inb===n?"Every measured point sits inside the error band.":`${n-inb} of ${n} measured points fall outside the error band.`;
+ r.innerHTML=`<div class="big">${fmt(rm,1)}<span style="font-size:18px"> points RMSE</span></div><div class="row"><div><span>Mean absolute error</span><b>${fmt(ae/n,1)} points</b></div><div><span>Inside the band</span><b>${inb} of ${n}</b></div></div><p style="margin:0">${verdict}</p><div style="margin-top:10px"><button class="btn sec" id="clr" type="button">Clear measurements</button></div>`;
+ $("clr").onclick=()=>{S.lab={};vt.querySelectorAll("input").forEach(i=>i.value="");update()};
+}
+
+// models
+const names=Object.keys(D.results);
+const bw=v=>Math.max(0,Math.min(100,(v+0.5)/1.5*100));
+$("models").innerHTML=names.map(n=>{const r=D.results[n];return `<div class="mrow"><div><b>${n}</b>${n===D.best?'<div class="note">Best on unseen grades</div>':""}</div><div class="bars"><div class="bar"><div class="track"><div class="fill ${n===D.best?"best":""}" style="width:${bw(r.r2)}%"></div></div><span>R&sup2; ${fmt(r.r2,2)} (new grade)</span></div><div class="bar"><div class="track"><div class="fill rep" style="width:${bw(r.r2_rep)}%"></div></div><span>R&sup2; ${fmt(r.r2_rep,2)} (replicate)</span></div><div class="note">Typical error ${fmt(r.rmse,1)} points for a new grade, ${fmt(r.rmse_rep,1)} for a replicate.</div></div></div>`}).join("");
+
+// data
+function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}else if(c!=="\r")f+=c}if(f!==""||row.length){row.push(f);rows.push(row)}return rows}
+const rows=parseCSV(CSV),H0=rows[0],ix=n=>H0.indexOf(n),data=rows.slice(1).filter(r=>r.length>5);
+const forms=[...new Set(data.map(r=>r[ix("formulation")]))];
+$("gsel").innerHTML=`<option value="">All grades (${data.length} rows)</option>`+forms.map(f=>`<option>${f}</option>`).join("");
+function dtab(){const f=$("gsel").value,sh=data.filter(r=>!f||r[ix("formulation")]===f);
+ $("dtab").innerHTML=`<tr><th>Grade</th><th class="n">Replicate</th><th class="n">Week</th><th class="n">Mass lost (%)</th><th class="n">Lactide (%)</th><th class="n">Mw (kg/mol)</th><th>End group</th></tr>`+sh.map(r=>`<tr><td>${r[ix("formulation")]}</td><td class="n">${r[ix("replicate")]}</td><td class="n">${r[ix("time_weeks")]}</td><td class="n">${r[ix("mass_loss_pct")]}</td><td class="n">${r[ix("la_percent")]}</td><td class="n">${r[ix("mw_kda")]}</td><td>${r[ix("end_group")]}</td></tr>`).join("")}
+$("gsel").onchange=dtab;dtab();
+$("dl").onclick=()=>{try{const a=el("a",{href:URL.createObjectURL(new Blob([CSV],{type:"text/csv"})),download:"plga_real_dataset.csv"});document.body.appendChild(a);a.click();a.remove();$("dlm").textContent="Download started."}catch(e){$("dlm").textContent="Download blocked here. Use Copy CSV."}};
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(CSV);$("dlm").textContent="Copied."}catch(e){$("dlm").textContent="Copy blocked here."}};
+
+// tabs
+$("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("tabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b));["pv","pm","pd"].forEach(id=>$(id).hidden=id!==b.dataset.p)});
+addEventListener("resize",()=>{const w=innerWidth<600?400:760;if(w!==W)draw()});
+update();
 </script></body></html>

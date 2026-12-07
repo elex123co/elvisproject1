@@ -68,24 +68,36 @@ def main():
         print(f"{n:22s} R2={res[n]['r2']:.3f} RMSE={res[n]['rmse']:.2f} MAE={res[n]['mae']:.2f}" + (f" | replicate-holdout R2={res[n]['r2_rep']:.3f} RMSE={res[n]['rmse_rep']:.2f}" if 'r2_rep' in res[n] else ""))
     best = max(res, key=lambda k: res[k]["r2"]); print("Best:", best)
     bm = models[best].fit(X, y)
-    weeks = list(range(0, 13)); grid = {}
-    las = sorted(df.la_percent.unique()); mws = sorted(set([a.mw] + list(df.mw_kda.unique())))
+    weeks = [w / 2 for w in range(0, 25)]  # 0 to 12 weeks in half-week steps
+    las = list(range(50, 101, 5))
+    mws = [10, 15, 17, 20, 25, 30, 35, 40, 44, 50, 60, 70, 80, 100, 120, 153, 160]
+    grid = {}
     for la in las:
         for mw in mws:
-            rows = []
-            for w in weeks:
-                d = dict(const); d.update(la_percent=la, mw_kda=mw, end_group_ester=int(a.end == "ester"), time_weeks=w)
-                for c in feats:
-                    d.setdefault(c, float(df[c].median()))
-                rows.append([d[c] for c in feats])
-            p = np.clip(bm.predict(np.array(rows)), 0, 100); p[0] = 0; p = np.maximum.accumulate(p)
-            grid[f"{int(la)}_{int(mw) if float(mw).is_integer() else mw}"] = [round(float(v), 2) for v in p]
+            for e in (0, 1):  # end_group_ester: 0 acid-terminated, 1 ester-capped
+                rows = []
+                for w in weeks:
+                    d = dict(const); d.update(la_percent=la, mw_kda=mw, end_group_ester=e, time_weeks=w)
+                    for c in feats:
+                        d.setdefault(c, float(df[c].median()))
+                    rows.append([d[c] for c in feats])
+                p = np.clip(bm.predict(np.array(rows)), 0, 100); p[0] = 0; p = np.maximum.accumulate(p)
+                grid[f"{la}_{mw}_{e}"] = [round(float(v), 1) for v in p]
+    observed = []
+    if "formulation" in df:
+        for f, gdf in df.groupby("formulation"):
+            r0 = gdf.iloc[0]
+            observed.append(dict(f=f, la=int(r0.la_percent), mw=float(r0.mw_kda), e=int(r0.end_group_ester),
+                                 pts=[[round(float(a), 2), round(float(b), 1), int(c)] for a, b, c in
+                                      zip(gdf.time_weeks, gdf.mass_loss_pct, gdf.replicate)]))
     out = dict(results={k: {x: round(v, 4) for x, v in r.items()} for k, r in res.items()}, best=best, grid=grid,
-               weeks=weeks, n_rows=int(len(df)), n_studies=int(len(set(df.study_id))), band=round(res[best]["rmse"], 2), band_rep=round(res[best].get("rmse_rep", res[best]["rmse"]), 2),
-               origin=origin, fixed="Held constant: " + ", ".join(f"{k}={v:g}" for k, v in const.items()))
-    json.dump(out, open(f"{a.outdir}/model_output.json", "w"), indent=1)
-    key = f"{int(a.la)}_{int(a.mw) if float(a.mw).is_integer() else a.mw}"
-    pd.DataFrame({"week": weeks, "predicted_mass_loss_pct": grid.get(key, [None] * 13)}).to_csv(f"{a.outdir}/prediction_for_validation.csv", index=False)
+               weeks=weeks, las=las, mws=mws, observed=observed, n_rows=int(len(df)), n_studies=int(len(set(df.study_id))),
+               band=round(res[best]["rmse"], 2), band_rep=round(res[best].get("rmse_rep", res[best]["rmse"]), 2),
+               origin=origin, fixed="Temperature 37 C, PBS pH 7.4")
+    json.dump(out, open(f"{a.outdir}/model_output.json", "w"))
+    key = f"{int(a.la)}_{int(a.mw)}_{int(a.end == 'ester')}"
+    if key in grid:
+        pd.DataFrame({"week": weeks, "predicted_mass_loss_pct": grid[key]}).to_csv(f"{a.outdir}/prediction_for_validation.csv", index=False)
     print("Wrote", a.outdir, "| origin:", origin)
 
 
