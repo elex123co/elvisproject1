@@ -19,7 +19,7 @@ from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 warnings.filterwarnings("ignore")
 
 CAND = ["la_percent", "mw_kda", "end_group_ester", "geometry_code", "sa_to_v_mm_inv",
-        "ph", "temp_c", "time_weeks"]
+        "temp_c", "time_weeks"]  # pH excluded: it is a measured response, not an input
 
 
 def main():
@@ -40,7 +40,7 @@ def main():
     X, y, g = df[feats].values, df["mass_loss_pct"].values, df["study_id"].astype(str).values
     ng = len(set(g))
     if ng < 3:
-        print(f"WARNING: only {ng} study id(s); using GroupKFold on formulation instead.")
+        print(f"NOTE: only {ng} study id(s); primary validation is leave-one-formulation-out.")
         g = (df["formulation"] if "formulation" in df else df["study_id"]).astype(str).values
         ng = len(set(g))
     nf = len(feats)
@@ -58,7 +58,14 @@ def main():
             m.fit(X[tr], y[tr]); p[te] = m.predict(X[te])
         p = np.clip(p, 0, 100)
         res[n] = dict(r2=float(r2_score(y, p)), rmse=float(np.sqrt(mean_squared_error(y, p))), mae=float(mean_absolute_error(y, p)))
-        print(f"{n:22s} R2={res[n]['r2']:.3f} RMSE={res[n]['rmse']:.2f} MAE={res[n]['mae']:.2f}")
+        if "replicate" in df:
+            gr = (df["formulation"].astype(str) + "_" + df["replicate"].astype(str)).values
+            pr = np.zeros_like(y, dtype=float)
+            for tr, te in GroupKFold(n_splits=len(set(gr))).split(X, y, gr):
+                m.fit(X[tr], y[tr]); pr[te] = m.predict(X[te])
+            pr = np.clip(pr, 0, 100)
+            res[n].update(r2_rep=float(r2_score(y, pr)), rmse_rep=float(np.sqrt(mean_squared_error(y, pr))))
+        print(f"{n:22s} R2={res[n]['r2']:.3f} RMSE={res[n]['rmse']:.2f} MAE={res[n]['mae']:.2f}" + (f" | replicate-holdout R2={res[n]['r2_rep']:.3f} RMSE={res[n]['rmse_rep']:.2f}" if 'r2_rep' in res[n] else ""))
     best = max(res, key=lambda k: res[k]["r2"]); print("Best:", best)
     bm = models[best].fit(X, y)
     weeks = list(range(0, 13)); grid = {}
@@ -74,7 +81,7 @@ def main():
             p = np.clip(bm.predict(np.array(rows)), 0, 100); p[0] = 0; p = np.maximum.accumulate(p)
             grid[f"{int(la)}_{int(mw) if float(mw).is_integer() else mw}"] = [round(float(v), 2) for v in p]
     out = dict(results={k: {x: round(v, 4) for x, v in r.items()} for k, r in res.items()}, best=best, grid=grid,
-               weeks=weeks, n_rows=int(len(df)), n_studies=int(len(set(df.study_id))), band=round(res[best]["rmse"], 2),
+               weeks=weeks, n_rows=int(len(df)), n_studies=int(len(set(df.study_id))), band=round(res[best]["rmse"], 2), band_rep=round(res[best].get("rmse_rep", res[best]["rmse"]), 2),
                origin=origin, fixed="Held constant: " + ", ".join(f"{k}={v:g}" for k, v in const.items()))
     json.dump(out, open(f"{a.outdir}/model_output.json", "w"), indent=1)
     key = f"{int(a.la)}_{int(a.mw) if float(a.mw).is_integer() else a.mw}"

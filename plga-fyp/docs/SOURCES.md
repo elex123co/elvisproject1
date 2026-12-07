@@ -10,7 +10,7 @@ against the original paper before citing it in the report.
    S1 Dataset (TXT): mass loss, water mass, Mw, Tg and pH vs time, two replicates, PBS pH 7.4, 37 C.
    Formulations (Purac): PDLG 5002 (50:50, 17 kg/mol), 5004 (50:50, 44), 5010 (50:50, 153),
    7502 (75:25, 17), 7502A (75:25 acid), 02 and 02A (poly-DL-lactide).
-   Directly relevant: three 50:50 grades. Ingest with src/ingest_robles.py.
+   Directly relevant: three 50:50 grades. Already ingested (data/raw and data/curated) with src/ingest_robles.py.
 2. Xia M. Model data for Nested Machine Learning for Modelling Degradation and Drug Release of
    Bioresorbable Polymers. Mendeley Data, 2024. doi:10.17632/tcf5vdmfhz.1. CC BY 4.0.
    ANN structure, Matlab code and dataset. Download "All files" and inspect for PLGA mass-loss
